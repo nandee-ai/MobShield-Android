@@ -44,7 +44,7 @@ tables below. Exact weights/confidences live in each module's `*SignalDefaults.k
 `android.hook.xposed`, `android.hook.stack_leak`
 
 ### Debugger — module `debugger`, threat `DEBUGGER` (plus `ADB_ENABLED`)
-`android.debug.tracerpid`, `android.debug.ptrace`, `android.debug.timing`,
+`android.debug.tracerpid`, `android.debug.timing`,
 `android.debug.app_debuggable`, `android.debug.waiting`, `android.adb.enabled` (→ `ADB_ENABLED`)
 
 ### Environment — module `environment`, threats `EMULATOR` / `AUTOMATION`
@@ -89,6 +89,6 @@ Validate integrity with a build installed the way users get it:
 |---|---|---|
 | Rooted (Magisk / KernelSU / Zygisk) | ≥1 of `android.root.*` | `PRIVILEGED_ACCESS` |
 | `frida-server` / gadget / LSPosed / Xposed | ≥1 of `common.hook.frida_maps`, `android.hook.frida_port`, `android.hook.thread_name`, `android.hook.xposed` | `HOOK_FRAMEWORK` |
-| Debugger / ADB attached | ≥1 of `android.debug.tracerpid`, `android.debug.ptrace` | `DEBUGGER` |
+| Debugger / ADB attached | `android.debug.tracerpid` | `DEBUGGER` |
 | Re-signed / repackaged APK (anchors configured) | `android.integrity.signature`, `android.integrity.package_id` and/or `android.integrity.apk_checksum` | `APP_INTEGRITY` |
 | Tampered native core | `android.integrity.native_self_check` | `APP_INTEGRITY` (critical) |

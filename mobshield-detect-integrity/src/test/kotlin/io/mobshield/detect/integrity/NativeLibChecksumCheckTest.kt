@@ -88,7 +88,7 @@ class NativeLibChecksumCheckTest {
     }
 
     @Test
-    fun scan_abiWithoutAnyExpectedDigest_isSkipped() {
+    fun scan_abiWithoutAnyExpectedDigest_isReported() {
         val check =
             NativeLibChecksumCheck(
                 expectedNativeLibSha256 = null,
@@ -96,7 +96,11 @@ class NativeLibChecksumCheckTest {
                 libraryProvider = { library() },
                 digestComputer = { other },
             )
-        assertNull(check.scan())
+        val hit = check.scan()
+        assertEquals("no_digest_for_abi", hit?.reason)
+        assertNull(hit?.expected)
+        assertNull(hit?.actual)
+        assertEquals("arm64-v8a", hit?.abi)
     }
 
     @Test

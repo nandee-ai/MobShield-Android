@@ -22,7 +22,6 @@ import android.os.Build
 import io.mobshield.detect.integrity.internal.ApkSigningBlock
 import io.mobshield.detect.integrity.internal.DigestUtil
 import java.io.File
-import java.security.MessageDigest
 
 class SignatureCheck(
     private val packageName: String,
@@ -107,14 +106,13 @@ class SignatureCheck(
             sdkInt: Int,
         ): List<String>? {
             val blocks = ApkSigningBlock.read(apk) ?: return null
-            return ApkSigningBlock.trustedCertificates(blocks, sdkInt)?.map(DigestUtil::sha256Hex)
+            return ApkSigningBlock.trustedCertificates(blocks, sdkInt)?.map(::certificateDigest)
         }
 
-        private fun digestSignatures(signatures: Array<Signature>): List<String> {
-            val digest = MessageDigest.getInstance("SHA-256")
-            return signatures.map { signature ->
-                DigestUtil.sha256Hex(digest.digest(signature.toByteArray()))
-            }
-        }
+        /** SHA-256 of a DER-encoded certificate, as lowercase hex. Both sources use this form. */
+        internal fun certificateDigest(certificate: ByteArray): String = DigestUtil.sha256Hex(certificate)
+
+        private fun digestSignatures(signatures: Array<Signature>): List<String> =
+            signatures.map { signature -> certificateDigest(signature.toByteArray()) }
     }
 }

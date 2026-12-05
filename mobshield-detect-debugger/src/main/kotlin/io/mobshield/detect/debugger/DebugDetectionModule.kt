@@ -43,7 +43,6 @@ class DebugDetectionModule(
         coroutineScope {
             listOf(
                 async { runNative(DebugSignalDefaults.TRACERPID) { DebugNativeBridge.tracerPidCheck() } },
-                async { runNative(DebugSignalDefaults.PTRACE) { DebugNativeBridge.ptraceSelf() } },
                 async { runNative(DebugSignalDefaults.TIMING) { DebugNativeBridge.timingCheck() } },
                 async { runKotlin { scanAppDebuggable() } },
                 async { runKotlin { scanAdb() } },

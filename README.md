@@ -31,7 +31,7 @@ MobShield runs a set of detection modules, aggregates their weighted signals int
 | `mobshield-core` | Public API facade, aggregator, validation harness, JNI bridge (skeleton) |
 | `mobshield-detect-root` | Magisk, Zygisk, Shamiko, KernelSU signals |
 | `mobshield-detect-hooks` | Frida, LSPosed, Xposed |
-| `mobshield-detect-debugger` | ptrace, TracerPid |
+| `mobshield-detect-debugger` | TracerPid, timing, debuggable flag |
 | `mobshield-detect-environment` | Emulator, automation, ADB |
 | `mobshield-detect-integrity` | Signature and build anchor |
 | `mobshield-gradle-plugin` | Build ID and signing check for source builds (`io.mobshield.personalize`); see [docs/personalization.md](docs/personalization.md) |

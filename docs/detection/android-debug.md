@@ -7,7 +7,7 @@ This module implements six checks that emit `Signal` values aggregated into `DEB
 | Signal | Technique | Default weight | Default confidence |
 |--------|-----------|----------------|------------------|
 | `android.debug.tracerpid` | `/proc/self/status` TracerPid | 85 | 90 |
-| `android.debug.ptrace` | `PTRACE_TRACEME` / EPERM heuristic | 80 | 85 |
+| `android.debug.ptrace` | Reserved; not evaluated (see below) | 80 | 85 |
 | `android.debug.timing` | Monotonic timing anomaly | 65 | 70 |
 | `android.debug.app_debuggable` | `FLAG_DEBUGGABLE` in release builds | 70 | 60 |
 | `android.adb.enabled` | `ADB_ENABLED` / USB debugging settings | 30 | 40 |
@@ -25,11 +25,11 @@ Reads `/proc/self/status` and parses `TracerPid`. Non-zero indicates an attached
 
 ### ptrace_self.cpp
 
-Calls `ptrace(PTRACE_TRACEME, ...)`. Returns detected when attach fails with `EPERM` while another tracer is active.
+Not evaluated: the check reports unavailable and `android.debug.ptrace` is never emitted. An attached tracer is reported by `android.debug.tracerpid`. The signal name is kept so existing `detectionTuning` entries stay valid.
 
 ### native_debugger_timing.cpp
 
-Measures `clock_gettime(CLOCK_MONOTONIC)` over a short loop; unusually slow iterations suggest debugger single-stepping.
+Measures `clock_gettime(CLOCK_MONOTONIC)` over a short loop, several times, and uses the fastest run; a loop that is slow every time suggests debugger single-stepping.
 
 ## Kotlin checks
 
