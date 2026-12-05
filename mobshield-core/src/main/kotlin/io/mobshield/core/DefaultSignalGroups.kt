@@ -38,7 +38,7 @@ object DefaultSignalGroups {
     /** `stat()`-based probes of the same `su` and root paths. */
     const val ROOT_SU_PATHS = "root.su_paths"
 
-    /** An attached tracer, seen as `TracerPid` and as a failing `PTRACE_TRACEME`. */
+    /** An attached tracer. */
     const val DEBUG_TRACER = "debug.tracer"
 
     /** iOS loaded-image list read twice, by name and by Mach-O header. */

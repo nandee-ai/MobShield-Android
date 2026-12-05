@@ -7,7 +7,7 @@ Detects Frida, objection, LSPosed, Xposed, and related instrumentation. Module n
 | Signal | Technique | Default weight | Default confidence |
 |--------|-----------|----------------|------------------|
 | `common.hook.frida_maps` | `/proc/self/maps` scan | 75 | 85 |
-| `common.hook.prologue` | libc prologue baseline + trampoline heuristic | 80 | 90 |
+| `common.hook.prologue` | libc entry trampoline heuristic | 80 | 90 |
 | `android.hook.frida_port` | TCP connect to 127.0.0.1:27042/27043 (100ms) | 85 | 95 |
 | `android.hook.thread_name` | `/proc/self/task/*/comm` Frida threads | 70 | 80 |
 | `android.hook.art_dex` | JNI class load probe for Xposed/LSPosed | 75 | 85 |
@@ -31,11 +31,11 @@ Reads `/proc/self/maps` for `frida-agent`, `gum-js-loop`, `linjector`, `XposedBr
 
 ### 2. function_prologue_inspect.cpp
 
-Reads first 16 bytes of `open`, `read`, `syscall`, `android_dlopen_ext` via `dlsym`. Can compare against XOR-masked baselines from `generateHooksBuildInfo`, but no build step fills them in today: every baseline is unset (`0xFF`), so the check uses the ARM64 trampoline heuristic only. The XOR mask is derived from constants in the same library, so it hides nothing from someone reading it.
+Reads the first 16 bytes of `open`, `read`, `syscall` and `android_dlopen_ext` via `dlsym` and checks them with an ARM64 trampoline heuristic (a branch as the first instruction). There are no stored baselines.
 
 **Survives Frida Stalker:** yes for inline hooks that patch function entry (Stalker does not rewrite prologue in all modes).
 
-**Bypass:** hardware breakpoints only, late inline hooks after baseline capture, ARM64 hook gadgets that preserve first 16 bytes.
+**Bypass:** hardware breakpoints only, ARM64 hook gadgets that do not start with a branch.
 
 ### 3. frida_port_probe.cpp
 

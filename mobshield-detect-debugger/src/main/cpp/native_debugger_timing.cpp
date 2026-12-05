@@ -16,38 +16,53 @@
 
 #include "debug_checks.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
 
 namespace {
 
-long monotonic_ns() {
+constexpr int k_runs = 3;
+constexpr int64_t k_min_delta_ns = 5000000;
+
+int64_t monotonic_ns() {
     timespec ts {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return static_cast<long>(ts.tv_sec) * 1000000000L + ts.tv_nsec;
+    return static_cast<int64_t>(ts.tv_sec) * 1000000000LL + static_cast<int64_t>(ts.tv_nsec);
+}
+
+int64_t timed_loop_ns() {
+    const int64_t start = monotonic_ns();
+    volatile uint64_t accumulator = 0;
+    for (uint64_t i = 0; i < 50000; ++i) {
+        accumulator = accumulator + i * i;
+    }
+    return monotonic_ns() - start;
 }
 
 }  // namespace
 
 int mobshield_debugger_timing_check(char* evidence, int evidence_len) {
-    const long baseline_start = monotonic_ns();
-    const long baseline_end = monotonic_ns();
-    const long baseline_delta = baseline_end - baseline_start;
+    const int64_t baseline_start = monotonic_ns();
+    const int64_t baseline_end = monotonic_ns();
+    const int64_t baseline_delta = baseline_end - baseline_start;
 
-    const long loop_start = monotonic_ns();
-    volatile unsigned long accumulator = 0;
-    for (int i = 0; i < 50000; ++i) {
-        accumulator += static_cast<unsigned long>(i * i);
+    // The fastest of several runs, so one descheduled run does not count.
+    int64_t loop_delta = timed_loop_ns();
+    for (int run = 1; run < k_runs; ++run) {
+        const int64_t delta = timed_loop_ns();
+        if (delta < loop_delta) {
+            loop_delta = delta;
+        }
     }
-    const long loop_end = monotonic_ns();
-    const long loop_delta = loop_end - loop_start;
 
-    (void)accumulator;
-
-    // Debugger single-stepping inflates loop delta relative to empty baseline.
-    if (loop_delta > baseline_delta * 200 && loop_delta > 5000000L) {
+    if (loop_delta > baseline_delta * 200 && loop_delta > k_min_delta_ns) {
         if (evidence != nullptr && evidence_len > 0) {
-            snprintf(evidence, static_cast<size_t>(evidence_len), "delta_ns:%ld", loop_delta);
+            snprintf(
+                evidence,
+                static_cast<size_t>(evidence_len),
+                "delta_ns:%lld",
+                static_cast<long long>(loop_delta));
         }
         return MOBSHIELD_DEBUG_DETECTED;
     }

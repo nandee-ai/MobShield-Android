@@ -15,7 +15,6 @@
  */
 
 #include "hooks_checks.h"
-#include "prologue_crypto.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -24,11 +23,7 @@
 
 namespace {
 
-struct TargetFn {
-    const char* name;
-    const unsigned char* encrypted_baseline;
-    int fn_index;
-};
+constexpr int k_prologue_bytes = 16;
 
 bool is_arm64_hook_trampoline(const unsigned char* bytes, int len) {
 #if defined(__aarch64__)
@@ -52,31 +47,14 @@ bool is_arm64_hook_trampoline(const unsigned char* bytes, int len) {
     return false;
 }
 
-bool compare_baseline(
-    void* symbol,
-    const unsigned char* encrypted,
-    int fn_index,
-    char* evidence,
-    int evidence_len,
-    const char* fn_name) {
+bool has_entry_trampoline(void* symbol, char* evidence, int evidence_len, const char* fn_name) {
     if (symbol == nullptr) {
         return false;
     }
-    unsigned char live[MOBSHIELD_PROLOGUE_BYTES];
-    std::memcpy(live, symbol, MOBSHIELD_PROLOGUE_BYTES);
+    unsigned char live[k_prologue_bytes];
+    std::memcpy(live, symbol, k_prologue_bytes);
 
-    if (!mobshield_baseline_is_unset(encrypted, MOBSHIELD_PROLOGUE_BYTES, fn_index)) {
-        unsigned char expected[MOBSHIELD_PROLOGUE_BYTES];
-        mobshield_decrypt_baseline(encrypted, fn_index, expected, MOBSHIELD_PROLOGUE_BYTES);
-        if (std::memcmp(live, expected, MOBSHIELD_PROLOGUE_BYTES) != 0) {
-            if (evidence != nullptr && evidence_len > 0) {
-                snprintf(evidence, static_cast<size_t>(evidence_len), "baseline:%s", fn_name);
-            }
-            return true;
-        }
-    }
-
-    if (is_arm64_hook_trampoline(live, MOBSHIELD_PROLOGUE_BYTES)) {
+    if (is_arm64_hook_trampoline(live, k_prologue_bytes)) {
         if (evidence != nullptr && evidence_len > 0) {
             snprintf(evidence, static_cast<size_t>(evidence_len), "trampoline:%s", fn_name);
         }
@@ -96,19 +74,14 @@ int mobshield_function_prologue_inspect(char* evidence, int evidence_len) {
         return MOBSHIELD_HOOKS_UNAVAILABLE;
     }
 
-    const TargetFn targets[] = {
-        {"open", kEncryptedPrologueOpen, 0},
-        {"read", kEncryptedPrologueRead, 1},
-        {"syscall", kEncryptedPrologueSyscall, 2},
-        {"android_dlopen_ext", kEncryptedPrologueDlopen, 3},
-    };
+    const char* const targets[] = {"open", "read", "syscall", "android_dlopen_ext"};
 
-    for (const auto& target : targets) {
-        void* symbol = dlsym(libc, target.name);
-        if (symbol == nullptr && std::strcmp(target.name, "android_dlopen_ext") == 0) {
+    for (const char* name : targets) {
+        void* symbol = dlsym(libc, name);
+        if (symbol == nullptr && std::strcmp(name, "android_dlopen_ext") == 0) {
             symbol = dlsym(libc, "dlopen");
         }
-        if (compare_baseline(symbol, target.encrypted_baseline, target.fn_index, evidence, evidence_len, target.name)) {
+        if (has_entry_trampoline(symbol, evidence, evidence_len, name)) {
             dlclose(libc);
             return MOBSHIELD_HOOKS_DETECTED;
         }
