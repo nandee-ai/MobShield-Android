@@ -11,6 +11,7 @@ add_library(mobshieldhooks SHARED
 )
 
 target_include_directories(mobshieldhooks PRIVATE
+    ${CMAKE_CURRENT_LIST_DIR}/../../../../native/include
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 

@@ -39,7 +39,7 @@ internal object ApkSigningBlock {
     private const val EOCD_CD_OFFSET = 16
     private const val MAX_COMMENT = 0xFFFF
     private const val FOOTER_SIZE = 24
-    private const val MAX_BLOCK_SIZE = 64L * 1024 * 1024
+    private const val MAX_BLOCK_SIZE = 16L * 1024 * 1024
     private const val API_P = 28
     private const val API_T = 33
     private val BLOCK_MAGIC = "APK Sig Block 42".toByteArray(Charsets.US_ASCII)
@@ -51,25 +51,38 @@ internal object ApkSigningBlock {
         val lineage: List<ByteArray>,
     )
 
-    /** Signers per block ID, or null when the APK has no signing block. */
-    fun read(apk: File): Map<Int, List<Signer>>? {
-        val pairs = RandomAccessFile(apk, "r").use(::readPairs) ?: return null
-        return try {
-            buildMap {
-                pairs[V2_BLOCK_ID]?.let { put(V2_BLOCK_ID, parseSigners(it, v3 = false)) }
-                pairs[V3_BLOCK_ID]?.let { put(V3_BLOCK_ID, parseSigners(it, v3 = true)) }
-                pairs[V31_BLOCK_ID]?.let { put(V31_BLOCK_ID, parseSigners(it, v3 = true)) }
+    /** The APK has a signing block that cannot be read the way the platform reads it. */
+    class MalformedBlockException(
+        message: String,
+    ) : Exception(message)
+
+    /**
+     * Signers per block ID, or null when the APK has no signing block.
+     *
+     * @throws MalformedBlockException if a signing block is present but cannot be parsed.
+     */
+    fun read(apk: File): Map<Int, List<Signer>>? =
+        try {
+            RandomAccessFile(apk, "r").use(::readPairs)?.let { pairs ->
+                buildMap {
+                    pairs[V2_BLOCK_ID]?.let { put(V2_BLOCK_ID, parseSigners(it, v3 = false)) }
+                    pairs[V3_BLOCK_ID]?.let { put(V3_BLOCK_ID, parseSigners(it, v3 = true)) }
+                    pairs[V31_BLOCK_ID]?.let { put(V31_BLOCK_ID, parseSigners(it, v3 = true)) }
+                }
             }
         } catch (_: BufferUnderflowException) {
-            null
+            throw MalformedBlockException("truncated")
         } catch (_: IllegalArgumentException) {
-            null
+            throw MalformedBlockException("bad length")
+        } catch (_: OutOfMemoryError) {
+            throw MalformedBlockException("too large")
         }
-    }
 
     /**
      * Certificates the platform trusts at [sdkInt]: the first certificate of each applicable signer of
      * the highest scheme that has one, plus that signer's rotation lineage. Null when no scheme applies.
+     *
+     * @throws MalformedBlockException if a v3 or v3.1 block has more than one signer for [sdkInt].
      */
     fun trustedCertificates(
         blocks: Map<Int, List<Signer>>,
@@ -86,6 +99,9 @@ internal object ApkSigningBlock {
             val applicable = if (id == V2_BLOCK_ID) signers else signers.filter { sdkInt in it.minSdk..it.maxSdk }
             if (applicable.isEmpty()) {
                 continue
+            }
+            if (id != V2_BLOCK_ID && applicable.size > 1) {
+                throw MalformedBlockException("multiple signers")
             }
             return applicable.flatMap { listOfNotNull(it.certificates.firstOrNull()) + it.lineage }
         }
@@ -104,21 +120,25 @@ internal object ApkSigningBlock {
         val blockSize = ByteBuffer.wrap(footer, 0, 8).order(ByteOrder.LITTLE_ENDIAN).long
         val blockStart = cdOffset - blockSize - 8
         if (blockSize < FOOTER_SIZE || blockSize > MAX_BLOCK_SIZE || blockStart < 0) {
-            return null
+            throw MalformedBlockException("bad block size")
         }
         val block = ByteBuffer.wrap(readAt(file, blockStart, (blockSize + 8).toInt())).order(ByteOrder.LITTLE_ENDIAN)
         if (block.long != blockSize) {
-            return null
+            throw MalformedBlockException("size mismatch")
         }
         val pairsEnd = block.capacity() - FOOTER_SIZE
         val pairs = HashMap<Int, ByteBuffer>()
         while (block.position() + 12 <= pairsEnd) {
             val length = block.long
             if (length < 4 || length > pairsEnd - block.position()) {
-                return null
+                throw MalformedBlockException("bad pair length")
             }
             val id = block.int
-            pairs[id] = slice(block, (length - 4).toInt())
+            val value = slice(block, (length - 4).toInt())
+            // The platform uses the first pair with a given ID.
+            if (!pairs.containsKey(id)) {
+                pairs[id] = value
+            }
         }
         return pairs
     }
@@ -154,9 +174,14 @@ internal object ApkSigningBlock {
                 result.add(Signer(0, Int.MAX_VALUE, certificates, emptyList()))
                 continue
             }
-            val minSdk = signedData.int
-            val maxSdk = signedData.int
+            val signedMinSdk = signedData.int
+            val signedMaxSdk = signedData.int
             val lineage = rotationLineage(lengthPrefixed(signedData))
+            // The platform selects a signer by the range outside the signed data and requires the
+            // signed copy to match it.
+            val minSdk = signer.int
+            val maxSdk = signer.int
+            require(minSdk == signedMinSdk && maxSdk == signedMaxSdk) { "sdk range mismatch" }
             result.add(Signer(minSdk, maxSdk, certificates, lineage))
         }
         return result

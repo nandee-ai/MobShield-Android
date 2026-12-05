@@ -101,7 +101,7 @@ default Android signal when it is the only signal of its threat type. It is enfo
 | `android.root.path_probe` | 25 / 35 | 8 | no event |
 | `android.root.props` | 20 / 30 | 6 | no event |
 | **Hooks** (`HOOK_FRAMEWORK`, warning 35, critical 65) | | | |
-| `android.hook.frida_port` | 85 / 95 | 80 | CRITICAL |
+| `android.hook.frida_port` | 30 / 50 | 15 | LOW |
 | `common.hook.prologue` | 80 / 90 | 72 | CRITICAL |
 | `common.hook.frida_maps` | 75 / 85 | 63 | HIGH |
 | `android.hook.art_dex` | 75 / 85 | 63 | HIGH |
@@ -130,6 +130,7 @@ default Android signal when it is the only signal of its threat type. It is enfo
 | `android.integrity.apk_path` | 70 / 80 | 56 | HIGH |
 | `android.integrity.native_lib_checksum` | 80 / 85 | 68 | HIGH |
 | `android.integrity.check_unavailable` | 30 / 40 | 12 | LOW |
+| `android.integrity.module_unavailable` | 30 / 40 | 12 | LOW |
 | `android.store.installer` | 25 / 45 | 11 | MEDIUM |
 
 What this means in practice:

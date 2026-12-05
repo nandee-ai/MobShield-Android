@@ -15,6 +15,7 @@
  */
 package io.mobshield.detect.integrity
 
+import io.mobshield.detect.integrity.internal.ApkSigningBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -111,6 +112,18 @@ class SignatureCheckTest {
                 apkCertificateDigestsProvider = { error("must not be called") },
             )
         assertEquals("mismatch", check.scan()?.reason)
+    }
+
+    @Test
+    fun scan_unreadableSigningBlock_isReportedSeparately() {
+        val check =
+            SignatureCheck(
+                packageName = "io.example",
+                expectedSigners = expected,
+                certificateDigestsProvider = { listOf(expectedDigest) },
+                apkCertificateDigestsProvider = { throw ApkSigningBlock.MalformedBlockException("truncated") },
+            )
+        assertEquals(SignatureCheck.REASON_APK_SIGNER_UNREADABLE, check.scan()?.reason)
     }
 
     @Test

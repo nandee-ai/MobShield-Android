@@ -13,6 +13,7 @@ add_library(mobshieldroot SHARED
 )
 
 target_include_directories(mobshieldroot PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(mobshieldroot PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../../../native/include)
 target_compile_features(mobshieldroot PRIVATE cxx_std_17)
 
 find_library(log-lib log)

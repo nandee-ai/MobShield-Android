@@ -12,7 +12,7 @@ plugins {
 // ---------------------------------------------------------------------------
 mobshield {
     expectedSigningCertSha256 =
-        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
     expectedPackageName = "io.mobshield.sampleapp"
     expectedInstallers = listOf("com.android.vending")
     aggressive = false

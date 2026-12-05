@@ -16,6 +16,8 @@
 
 #include <jni.h>
 
+#include "mobshield_jni_text.h"
+
 #include "debug_checks.h"
 
 extern "C" JNIEXPORT jint JNICALL
@@ -28,7 +30,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_debugger_internal_DebugNativeBridge_nativeTracerPidEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_tracerpid_check(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -41,7 +43,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_debugger_internal_DebugNativeBridge_nativePtraceEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_ptrace_self(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -54,5 +56,5 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_debugger_internal_DebugNativeBridge_nativeTimingEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_debugger_timing_check(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }

@@ -27,6 +27,11 @@ import java.util.concurrent.atomic.AtomicReference
 object MobShield {
     const val SIGNAL_SET_VERSION = "signals-2026.11.0"
 
+    /** How long a challenge-bound report waits for the first scan to complete, in milliseconds. */
+    const val FIRST_SCAN_WAIT_MS = 10_000L
+
+    private const val NO_COMPLETED_SCAN = "No scan has completed. Call MobShield.start() before requesting a report."
+
     private val engineRef = AtomicReference<MobShieldEngine?>(null)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -86,10 +91,18 @@ object MobShield {
      * The current report, answering [challenge], for binding to a Play Integrity verdict: send
      * `MobShieldReporter.canonicalJson(report)` to your backend and pass
      * `MobShieldReporter.requestHash(json)` as the integrity request's `requestHash`.
+     *
+     * A challenge-bound report describes a completed scan. If the first scan is still running, this
+     * waits for it (up to [FIRST_SCAN_WAIT_MS]), so call it off the main thread.
+     *
+     * @throws IllegalStateException if MobShield is not started or no scan completes in time.
      */
     @JvmStatic
-    fun currentReport(challenge: ByteArray): ThreatReport =
-        MobShieldReporter.makeReport(getState(), getLastEvents(), getBuildId(), challenge = challenge)
+    fun currentReport(challenge: ByteArray): ThreatReport {
+        val posture = engineRef.get()?.awaitPosture(FIRST_SCAN_WAIT_MS)
+        checkNotNull(posture) { NO_COMPLETED_SCAN }
+        return MobShieldReporter.makeReport(posture.state, posture.events, getBuildId(), challenge = challenge)
+    }
 
     /**
      * The current report, answering the server-issued [challenge], signed by a new hardware-backed
@@ -98,14 +111,23 @@ object MobShield {
      *
      * Blocks while the Keystore creates the key, which can take seconds: call it off the main thread.
      *
-     * @throws ReportAttestationException if the device cannot create or use an attested key.
+     * It also waits for the first scan if that is still running (up to [FIRST_SCAN_WAIT_MS]).
+     *
+     * @throws ReportAttestationException if MobShield is not started, no scan completes in time, or
+     * the device cannot create or use an attested key.
      */
     @JvmStatic
     @JvmOverloads
     fun currentAttestedReport(
         challenge: ByteArray,
         attester: ReportAttester = AndroidKeystoreReportAttester(),
-    ): AttestedThreatReport = MobShieldReporter.attest(currentReport(challenge), challenge, attester)
+    ): AttestedThreatReport {
+        val posture =
+            engineRef.get()?.awaitPosture(FIRST_SCAN_WAIT_MS)
+                ?: throw ReportAttestationException(NO_COMPLETED_SCAN)
+        val report = MobShieldReporter.makeReport(posture.state, posture.events, getBuildId(), challenge = challenge)
+        return MobShieldReporter.attest(report, challenge, attester)
+    }
 
     /**
      * The current report as canonical JSON plus an HMAC-SHA256 signature under [key].

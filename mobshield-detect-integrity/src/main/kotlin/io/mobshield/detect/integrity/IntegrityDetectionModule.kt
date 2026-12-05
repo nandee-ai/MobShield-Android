@@ -129,6 +129,9 @@ class IntegrityDetectionModule(
 
     private fun scanSignature(): CheckResult {
         val hit = signatureCheck.scan() ?: return CheckResult.CLEAN
+        if (hit.reason == SignatureCheck.REASON_APK_SIGNER_UNREADABLE) {
+            return CheckResult.unavailable(CHECK_SIGNATURE, hit.reason)
+        }
         return CheckResult.of(
             IntegritySignalDefaults.buildSignal(
                 IntegritySignalDefaults.SIGNATURE,

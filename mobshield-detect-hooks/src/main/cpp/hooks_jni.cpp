@@ -16,6 +16,8 @@
 
 #include <jni.h>
 
+#include "mobshield_jni_text.h"
+
 #include <cstring>
 
 #include "hooks_checks.h"
@@ -38,7 +40,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_hooks_internal_HooksNativeBridge_nativeProcMapsEvidence(JNIEnv* env, jclass) {
     char evidence[256] = {0};
     mobshield_proc_maps_scan(evidence, static_cast<int>(sizeof(evidence)));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -51,7 +53,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_hooks_internal_HooksNativeBridge_nativeFunctionPrologueEvidence(JNIEnv* env, jclass) {
     char evidence[256] = {0};
     mobshield_function_prologue_inspect(evidence, static_cast<int>(sizeof(evidence)));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -64,7 +66,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_hooks_internal_HooksNativeBridge_nativeFridaPortEvidence(JNIEnv* env, jclass) {
     char evidence[256] = {0};
     mobshield_frida_port_probe(evidence, static_cast<int>(sizeof(evidence)));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -77,7 +79,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_hooks_internal_HooksNativeBridge_nativeThreadNameEvidence(JNIEnv* env, jclass) {
     char evidence[256] = {0};
     mobshield_thread_name_scan(evidence, static_cast<int>(sizeof(evidence)));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -96,5 +98,5 @@ Java_io_mobshield_detect_hooks_internal_HooksNativeBridge_nativeArtInspectionEvi
     jobject class_loader) {
     char evidence[256] = {0};
     mobshield_art_inspection(env, class_loader, evidence, static_cast<int>(sizeof(evidence)));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }

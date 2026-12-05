@@ -43,6 +43,13 @@ val report: AttestedThreatReport = withContext(Dispatchers.IO) {
 api.sendReport(report.json, report.signature, report.certificateChain)
 ```
 
+A challenge-bound report describes a completed scan. `currentAttestedReport(challenge)` and
+`currentReport(challenge)` wait for the first scan if it is still running (up to
+`MobShield.FIRST_SCAN_WAIT_MS`). If MobShield is not started or no scan completes in that time,
+`currentAttestedReport` throws `ReportAttestationException` and `currentReport(challenge)` throws
+`IllegalStateException`. The report reflects the most recent scan, so set
+`periodicIntervalSec` if reports are requested long after launch.
+
 For each report, `AndroidKeystoreReportAttester` creates a new EC P-256 key in the Android Keystore
 (StrongBox when the device has one, otherwise the TEE) with the challenge as its attestation
 challenge, signs the report's canonical JSON with it, returns the key's certificate chain, and deletes

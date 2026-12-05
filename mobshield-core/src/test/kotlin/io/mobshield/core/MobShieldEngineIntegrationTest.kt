@@ -78,6 +78,51 @@ class MobShieldEngineIntegrationTest {
         }
 
     @Test
+    fun engine_moduleThatThrows_isReportedAsUnavailable() =
+        runTest {
+            val failing =
+                object : DetectionModule {
+                    override val name: String = "broken"
+                    override val criticality: Int = 10
+
+                    override suspend fun scan(): List<Signal> = throw UnsatisfiedLinkError("missing library")
+                }
+            ModuleRegistry.register(failing)
+            ModuleRegistry.register(rootModule())
+            val listener = RecordingListener()
+            val engine = makeEngine(this, MobShieldConfig(), listener)
+
+            engine.start()
+            advanceUntilIdle()
+
+            val integrity = listener.threats.single { it.type == ThreatType.APP_INTEGRITY }
+            assertEquals(listOf(MobShieldEngine.MODULE_UNAVAILABLE_SIGNAL), integrity.signals)
+            assertEquals(Severity.LOW, integrity.severity)
+            assertTrue(listener.threats.any { it.type == ThreatType.PRIVILEGED_ACCESS })
+            engine.stop()
+        }
+
+    @Test
+    fun awaitPosture_returnsNothingUntilAWaveCompletes() =
+        runTest {
+            ModuleRegistry.register(rootModule())
+            val engine = makeEngine(this, MobShieldConfig(), RecordingListener())
+
+            assertEquals(null, engine.awaitPosture(timeoutMs = 0))
+
+            engine.start()
+            assertEquals(null, engine.awaitPosture(timeoutMs = 0))
+            advanceUntilIdle()
+
+            val posture = engine.awaitPosture(timeoutMs = 0)
+            assertTrue(posture != null && posture.state.running)
+            assertEquals(posture?.state?.activeThreats, posture?.events?.map { it.type }?.distinct())
+
+            engine.stop()
+            assertEquals(null, engine.awaitPosture(timeoutMs = 0))
+        }
+
+    @Test
     fun engine_withoutInterval_runsSingleWave() =
         runTest {
             ModuleRegistry.register(rootModule())

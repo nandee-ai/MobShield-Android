@@ -32,7 +32,7 @@ object HookSignalDefaults {
         mapOf(
             FRIDA_MAPS to SignalTuning(weight = 75, confidence = 85),
             PROLOGUE to SignalTuning(weight = 80, confidence = 90),
-            FRIDA_PORT to SignalTuning(weight = 85, confidence = 95),
+            FRIDA_PORT to SignalTuning(weight = 30, confidence = 50),
             THREAD_NAME to SignalTuning(weight = 70, confidence = 80),
             ART_DEX to SignalTuning(weight = 75, confidence = 85),
             SUSPICIOUS_LIBRARY to SignalTuning(weight = 55, confidence = 65),
