@@ -31,11 +31,11 @@ Reads `/proc/self/maps` for `frida-agent`, `gum-js-loop`, `linjector`, `XposedBr
 
 ### 2. function_prologue_inspect.cpp
 
-Reads the first 16 bytes of `open`, `read`, `syscall` and `android_dlopen_ext` via `dlsym` and checks them with an ARM64 trampoline heuristic (a branch as the first instruction). There are no stored baselines.
+Reads the first 16 bytes of `open`, `read`, `syscall` and `android_dlopen_ext` via `dlsym` and checks them with an ARM64 trampoline heuristic: a branch as the first instruction, or a load into `x16`/`x17` followed by a branch through it. There are no stored baselines. A function whose code is not mapped readable is skipped, and the check is `UNAVAILABLE` when none could be read.
 
 **Survives Frida Stalker:** yes for inline hooks that patch function entry (Stalker does not rewrite prologue in all modes).
 
-**Bypass:** hardware breakpoints only, ARM64 hook gadgets that do not start with a branch.
+**Bypass:** hardware breakpoints only, hooks placed after the first two instructions.
 
 ### 3. frida_port_probe.cpp
 

@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class DangerousPackagesScanTest {
     @Test
@@ -48,5 +49,12 @@ class DangerousPackagesScanTest {
         val hit = scan.scan()
         assertNotNull(hit)
         assertEquals("org.lsposed.manager", hit?.packageName)
+    }
+
+    @Test
+    fun manifest_declaresEveryCheckedPackage() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val declared = Regex("<package android:name=\"([^\"]+)\"").findAll(manifest).map { it.groupValues[1] }.toList()
+        assertEquals(DangerousPackagesScan.packageNames.sorted(), declared.sorted())
     }
 }
