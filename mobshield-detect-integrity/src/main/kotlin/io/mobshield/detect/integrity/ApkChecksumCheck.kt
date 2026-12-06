@@ -74,7 +74,7 @@ class ApkChecksumCheck(
                     packageName,
                     false,
                     Checksum.TYPE_WHOLE_SHA256,
-                    emptyList(),
+                    PackageManager.TRUST_NONE,
                     listener,
                 )
                 if (!latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {

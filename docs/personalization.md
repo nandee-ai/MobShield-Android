@@ -68,9 +68,8 @@ first. Every build, including source builds with the plugin, shipped the stub's 
 ID. So the entropy never ended up in a binary or a report, and per-build personalization never took
 effect. The stub now lives in `stub/`, so the generated header is used when Gradle provides one.
 
-The hook module's prologue baselines are separate and are described in
-[detection/android-hooks.md](detection/android-hooks.md): no build step fills them in today, so the
-check relies on its trampoline heuristic.
+The hook module has no generated header: its prologue check uses a trampoline heuristic only, as
+described in [detection/android-hooks.md](detection/android-hooks.md).
 
 ## Changes in this version
 

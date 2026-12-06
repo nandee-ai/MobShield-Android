@@ -16,23 +16,9 @@
 
 #include "debug_checks.h"
 
-#include <cerrno>
-#include <cstdio>
-#include <cstring>
-#include <sys/ptrace.h>
-#include <unistd.h>
-
 int mobshield_ptrace_self(char* evidence, int evidence_len) {
-    errno = 0;
-    const long result = ptrace(PTRACE_TRACEME, 0, nullptr, 0);
-    if (result == 0) {
-        return MOBSHIELD_DEBUG_OK;
-    }
-    if (errno == EPERM || errno == EBUSY || errno == EACCES) {
-        if (evidence != nullptr && evidence_len > 0) {
-            snprintf(evidence, static_cast<size_t>(evidence_len), "errno:%d", errno);
-        }
-        return MOBSHIELD_DEBUG_DETECTED;
-    }
-    return MOBSHIELD_DEBUG_OK;
+    // Not evaluated in-process. Tracer state is reported by the TracerPid check.
+    (void)evidence;
+    (void)evidence_len;
+    return MOBSHIELD_DEBUG_UNAVAILABLE;
 }

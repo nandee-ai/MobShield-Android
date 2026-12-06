@@ -42,7 +42,7 @@ returns. Signals that are not in a group still add, exactly as before.
 | `hook.xposed` | `android.hook.art_dex`, `android.hook.xposed`, `android.hook.stack_leak` | The Xposed / LSPosed bridge, seen through the class loader and stack traces. |
 | `root.mounts` | `android.root.mount_namespace`, `android.root.overlayfs` | The kernel mount tables (`/proc/1/mountinfo`, `/proc/self/mountinfo`, `/proc/self/mounts`). |
 | `root.su_paths` | `android.root.path_probe`, `android.root.errno_deviation` | Probes of the same `su` and root paths. |
-| `debug.tracer` | `android.debug.tracerpid`, `android.debug.ptrace` | One attached tracer: `TracerPid` in `/proc/self/status`, and `PTRACE_TRACEME` failing because the process is already traced. |
+| `debug.tracer` | `android.debug.tracerpid`, `android.debug.ptrace` | One attached tracer: `TracerPid` in `/proc/self/status`. `android.debug.ptrace` is reserved and not emitted. |
 | `jb.dyld_images` | `ios.jb.dyld_image`, `ios.jb.dyld_header` | The same list of loaded images, read by name and by Mach-O header. |
 
 `common.hook.prologue` detects inline hooks from any framework, not only Frida. It is in the Frida

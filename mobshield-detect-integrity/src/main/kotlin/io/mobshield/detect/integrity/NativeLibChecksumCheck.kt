@@ -33,7 +33,16 @@ class NativeLibChecksumCheck(
         val library =
             libraryProvider()
                 ?: return ScanHit(expected = expectedNativeLibSha256, actual = null, reason = "missing_file")
-        val expected = library.abi?.let(expectedByAbi::get) ?: expectedNativeLibSha256 ?: return null
+        val expected =
+            library.abi?.let(expectedByAbi::get)
+                ?: expectedNativeLibSha256
+                ?: return ScanHit(
+                    expected = null,
+                    actual = null,
+                    reason = "no_digest_for_abi",
+                    path = library.path,
+                    abi = library.abi,
+                )
         val actual =
             digestComputer(library)
                 ?: return ScanHit(expected = expected, actual = null, reason = "unreadable", path = library.path)

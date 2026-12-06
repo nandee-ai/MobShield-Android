@@ -133,13 +133,8 @@ class MobShieldPlugin : Plugin<Project> {
                         androidExt.defaultConfig.externalNativeBuild.cmake.arguments(
                             "-DMOBSHIELD_GENERATED_INCLUDE_DIR=$includePath",
                         )
-                        if (sub.path.contains("hooks")) {
-                            androidExt.defaultConfig.externalNativeBuild.cmake.arguments(
-                                "-DMOBSHIELD_HOOKS_GENERATED_INCLUDE_DIR=$includePath",
-                            )
-                        }
                         sub.tasks.matching {
-                            it.name == "generateMobShieldBuildInfo" || it.name == "generateHooksBuildInfo"
+                            it.name == "generateMobShieldBuildInfo"
                         }.configureEach { task -> task.setEnabled(false) }
                         sub.tasks.matching { task ->
                             task.name.contains("externalNativeBuild", ignoreCase = true) ||
