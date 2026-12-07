@@ -82,7 +82,7 @@ Uses `File.exists()` on static paths and `PATH` directories. No `Runtime.exec`.
 
 ### 8. DangerousPackagesScan.kt
 
-`PackageManager.getPackageInfo` for Magisk, KernelSU, Xposed, LSPosed, Substrate package IDs.
+`PackageManager.getPackageInfo` for Magisk, KernelSU, Xposed, LSPosed, Substrate package IDs. The module's manifest declares these package names under `<queries>`, which Android 11+ requires before an app can see another package; the entries merge into your app's manifest.
 
 **Survives:** `su` deletion.
 

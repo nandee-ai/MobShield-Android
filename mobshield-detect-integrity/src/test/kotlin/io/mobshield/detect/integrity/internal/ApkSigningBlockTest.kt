@@ -23,6 +23,7 @@ import io.mobshield.detect.integrity.internal.TestApkBuilder.v2Signer
 import io.mobshield.detect.integrity.internal.TestApkBuilder.v3Signer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -97,8 +98,50 @@ class ApkSigningBlockTest {
     }
 
     @Test
-    fun truncatedSignerData_returnsNull() {
+    fun truncatedSignerData_isMalformed() {
         val broken = TestApkBuilder.le32(100) + byteArrayOf(1, 2)
-        assertNull(ApkSigningBlock.read(TestApkBuilder.apk(temp.newFile(), mapOf(V2_BLOCK_ID to broken))))
+        assertThrows(ApkSigningBlock.MalformedBlockException::class.java) {
+            ApkSigningBlock.read(TestApkBuilder.apk(temp.newFile(), mapOf(V2_BLOCK_ID to broken)))
+        }
+    }
+
+    @Test
+    fun repeatedBlockId_usesTheFirstPair() {
+        val apk =
+            TestApkBuilder.apk(
+                temp.newFile(),
+                listOf(
+                    V2_BLOCK_ID to TestApkBuilder.signers(TestApkBuilder.v2Signer(ours)),
+                    V2_BLOCK_ID to TestApkBuilder.signers(TestApkBuilder.v2Signer(theirs)),
+                ),
+            )
+        val parsed = ApkSigningBlock.read(apk)!!
+        assertEquals(listOf("ours"), ApkSigningBlock.trustedCertificates(parsed, 24)?.map { String(it) })
+    }
+
+    @Test
+    fun v3Signer_whoseSignedSdkRangeDiffers_isMalformed() {
+        val signer =
+            TestApkBuilder.v3Signer(
+                ours,
+                minSdk = 99,
+                maxSdk = 99,
+                signedMinSdk = 24,
+                signedMaxSdk = Int.MAX_VALUE,
+            )
+        assertThrows(ApkSigningBlock.MalformedBlockException::class.java) {
+            ApkSigningBlock.read(
+                TestApkBuilder.apk(temp.newFile(), mapOf(V3_BLOCK_ID to TestApkBuilder.signers(signer))),
+            )
+        }
+    }
+
+    @Test
+    fun v3_withTwoSignersForTheSameLevel_isMalformed() {
+        val block = TestApkBuilder.signers(TestApkBuilder.v3Signer(ours), TestApkBuilder.v3Signer(theirs))
+        val parsed = ApkSigningBlock.read(TestApkBuilder.apk(temp.newFile(), mapOf(V3_BLOCK_ID to block)))!!
+        assertThrows(ApkSigningBlock.MalformedBlockException::class.java) {
+            ApkSigningBlock.trustedCertificates(parsed, 30)
+        }
     }
 }

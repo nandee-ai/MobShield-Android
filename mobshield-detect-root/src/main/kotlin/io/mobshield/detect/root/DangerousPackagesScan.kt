@@ -63,5 +63,8 @@ class DangerousPackagesScan(
                 KnownPackage("org.lsposed.manager", "LSPosed"),
                 KnownPackage("com.saurik.substrate", "Cydia Substrate"),
             )
+
+        /** Package names checked by [scan]; the module manifest declares each one under `<queries>`. */
+        internal val packageNames: List<String> get() = knownPackages.map { it.packageName }
     }
 }

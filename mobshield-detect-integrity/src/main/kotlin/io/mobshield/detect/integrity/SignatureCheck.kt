@@ -41,7 +41,12 @@ class SignatureCheck(
         if (digests.intersect(expected).isEmpty()) {
             return ScanHit(expected = expectedSigners, actual = digests.toList(), reason = "mismatch")
         }
-        val apkDigests = apkCertificateDigestsProvider()?.map(DigestUtil::normalizeHex)?.toSet()
+        val apkDigests =
+            try {
+                apkCertificateDigestsProvider()?.map(DigestUtil::normalizeHex)?.toSet()
+            } catch (_: ApkSigningBlock.MalformedBlockException) {
+                return ScanHit(expected = expectedSigners, actual = emptyList(), reason = REASON_APK_SIGNER_UNREADABLE)
+            }
         if (apkDigests.isNullOrEmpty() || apkDigests.intersect(expected).isNotEmpty()) {
             return null
         }
@@ -55,6 +60,9 @@ class SignatureCheck(
     )
 
     companion object {
+        /** The APK has a signing block, but its signers could not be read. */
+        const val REASON_APK_SIGNER_UNREADABLE = "apk_signer_unreadable"
+
         fun certificateDigests(
             packageManager: PackageManager,
             packageName: String,
@@ -100,7 +108,12 @@ class SignatureCheck(
             return digestSignatures(signatures)
         }
 
-        /** Digests of the certificates in the APK's signing block that the platform verifies at [sdkInt]. */
+        /**
+         * Digests of the certificates in the APK's signing block that the platform verifies at [sdkInt].
+         * Null when the APK has no signing block or no scheme applies.
+         *
+         * @throws ApkSigningBlock.MalformedBlockException if a signing block is present but unreadable.
+         */
         fun apkCertificateDigests(
             apk: File,
             sdkInt: Int,

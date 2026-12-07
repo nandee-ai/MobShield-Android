@@ -50,6 +50,8 @@ internal object TestApkBuilder {
         minSdk: Int = 24,
         maxSdk: Int = Int.MAX_VALUE,
         lineage: List<ByteArray> = emptyList(),
+        signedMinSdk: Int? = null,
+        signedMaxSdk: Int? = null,
     ): ByteArray {
         val attributes =
             if (lineage.isEmpty()) {
@@ -58,7 +60,7 @@ internal object TestApkBuilder {
                 val nodes = lineage.map { lp(lp(lp(it), le32(0)), le32(0), le32(0), lp()) }.toTypedArray()
                 lp(lp(le32(ApkSigningBlock.ROTATION_ATTR_ID), le32(1), *nodes))
             }
-        val signedData = lp(lp(), lp(lp(cert)), le32(minSdk), le32(maxSdk), attributes)
+        val signedData = lp(lp(), lp(lp(cert)), le32(signedMinSdk ?: minSdk), le32(signedMaxSdk ?: maxSdk), attributes)
         return lp(signedData, le32(minSdk), le32(maxSdk), lp(), lp())
     }
 
@@ -67,6 +69,12 @@ internal object TestApkBuilder {
     fun apk(
         file: File,
         blocks: Map<Int, ByteArray>,
+    ): File = apk(file, blocks.toList())
+
+    /** [blocks] are written in order and may repeat an ID. */
+    fun apk(
+        file: File,
+        blocks: List<Pair<Int, ByteArray>>,
     ): File {
         val zip =
             ByteArrayOutputStream()
@@ -81,7 +89,7 @@ internal object TestApkBuilder {
             return file.apply { writeBytes(zip) }
         }
         val pairs =
-            blocks.entries.fold(ByteArray(0)) { acc, (id, value) ->
+            blocks.fold(ByteArray(0)) { acc, (id, value) ->
                 acc + le64(4L + value.size) + le32(id) +
                     value
             }

@@ -26,6 +26,7 @@ import io.mobshield.core.SignalAggregator
 import io.mobshield.core.TerminationPolicy
 import io.mobshield.core.ThreatEvent
 import io.mobshield.core.ThreatType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -35,6 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.coroutineContext
 
@@ -49,8 +52,10 @@ internal class MobShieldEngine(
     private val selfCheck: () -> Int = defaultSelfCheck,
     private val warn: (String) -> Unit = defaultWarn,
 ) {
-    private val stateRef = AtomicReference(idleState())
-    private val lastEventsRef = AtomicReference<List<ThreatEvent>>(emptyList())
+    private val postureRef = AtomicReference(Posture(idleState(), emptyList()))
+
+    @Volatile
+    private var firstWave = CountDownLatch(1)
     private var scanJob: Job? = null
     private val warnedSignalNames: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -61,6 +66,7 @@ internal class MobShieldEngine(
     fun start() {
         warnAboutUnknownConfigNames()
         scanJob?.cancel()
+        firstWave = CountDownLatch(1)
         scanJob =
             scope.launch {
                 runScanLoop()
@@ -95,13 +101,29 @@ internal class MobShieldEngine(
     fun stop() {
         scanJob?.cancel()
         scanJob = null
-        stateRef.set(idleState())
-        lastEventsRef.set(emptyList())
+        postureRef.set(Posture(idleState(), emptyList()))
     }
 
-    fun getState(): MobShieldState = stateRef.get()
+    fun getState(): MobShieldState = postureRef.get().state
 
-    fun getLastEvents(): List<ThreatEvent> = lastEventsRef.get()
+    fun getLastEvents(): List<ThreatEvent> = postureRef.get().events
+
+    /**
+     * The state and events of the latest completed scan wave, waiting up to [timeoutMs] for the
+     * first wave. Null when no wave has completed.
+     */
+    fun awaitPosture(timeoutMs: Long): Posture? {
+        if (!firstWave.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+            return null
+        }
+        return postureRef.get().takeIf { it.state.running }
+    }
+
+    /** One completed wave's state and events, published together. */
+    class Posture(
+        val state: MobShieldState,
+        val events: List<ThreatEvent>,
+    )
 
     /** One scan wave's events, plus the threat types that have a signal reaching HIGH on its own. */
     private class ScanWave(
@@ -118,9 +140,7 @@ internal class MobShieldEngine(
                 coroutineScope {
                     modules
                         .map { module ->
-                            async {
-                                runCatching { module.scan() }.getOrElse { emptyList() }
-                            }
+                            async { scanModule(module) }
                         }.awaitAll()
                         .flatten()
                 }
@@ -136,8 +156,8 @@ internal class MobShieldEngine(
             listener.onThreat(event)
         }
         listener.onAllChecksFinished(events)
-        stateRef.set(buildState(events, running = true))
-        lastEventsRef.set(events)
+        postureRef.set(Posture(buildState(events, running = true), events))
+        firstWave.countDown()
         return ScanWave(events, aggregator.typesWithStrongSignal(signals))
     }
 
@@ -158,6 +178,25 @@ internal class MobShieldEngine(
             }
         }
     }
+
+    /** A module whose scan fails is reported, so a missing detector is not read as a clean result. */
+    private suspend fun scanModule(module: DetectionModule): List<Signal> =
+        try {
+            module.scan()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Throwable,
+        ) {
+            listOf(
+                Signal(
+                    name = MODULE_UNAVAILABLE_SIGNAL,
+                    weight = MODULE_UNAVAILABLE_WEIGHT,
+                    confidence = MODULE_UNAVAILABLE_CONFIDENCE,
+                    evidence = mapOf("module" to module.name, "error" to e.javaClass.simpleName),
+                ),
+            )
+        }
 
     /**
      * Emits an integrity signal when the native core self-check reports an unhealthy (zero) result,
@@ -222,6 +261,11 @@ internal class MobShieldEngine(
         /** Signal name for the native core integrity probe; maps to APP_INTEGRITY. */
         internal const val SELF_CHECK_SIGNAL = "android.integrity.native_self_check"
         private const val SELF_CHECK_WEIGHT = 90
+
+        /** Signal name for a detection module whose scan failed; maps to APP_INTEGRITY. */
+        internal const val MODULE_UNAVAILABLE_SIGNAL = "android.integrity.module_unavailable"
+        private const val MODULE_UNAVAILABLE_WEIGHT = 30
+        private const val MODULE_UNAVAILABLE_CONFIDENCE = 40
         private const val SELF_CHECK_CONFIDENCE = 95
 
         /** Default process-exit action; killing the process is the Android RASP idiom. */

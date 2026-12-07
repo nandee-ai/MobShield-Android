@@ -56,7 +56,7 @@ tables below. Exact weights/confidences live in each module's `*SignalDefaults.k
 `android.integrity.signature`, `android.integrity.package_id`, `android.integrity.apk_path`,
 `android.integrity.apk_checksum`,
 `android.integrity.native_lib_checksum`, `android.integrity.native_self_check`,
-`android.integrity.check_unavailable`,
+`android.integrity.check_unavailable`, `android.integrity.module_unavailable`,
 `android.store.installer` (→ `UNOFFICIAL_STORE`)
 
 ## Environment baselines

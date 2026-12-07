@@ -16,6 +16,8 @@
 
 #include <jni.h>
 
+#include "mobshield_jni_text.h"
+
 #include "emu_checks.h"
 
 extern "C" JNIEXPORT jint JNICALL
@@ -28,7 +30,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_environment_internal_EmuNativeBridge_nativeQemuPropsEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_qemu_props(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -41,7 +43,7 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_environment_internal_EmuNativeBridge_nativeQemuDevicesEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_qemu_devices(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -54,5 +56,5 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_io_mobshield_detect_environment_internal_EmuNativeBridge_nativeCpuFeaturesEvidence(JNIEnv* env, jclass) {
     char evidence[128] = {0};
     mobshield_cpu_features(evidence, sizeof(evidence));
-    return env->NewStringUTF(evidence);
+    return mobshield_new_ascii_string(env, evidence);
 }

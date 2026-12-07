@@ -13,6 +13,7 @@ Kotlin-only module for package signature, package name, install source, APK chec
 | `android.integrity.apk_checksum` | `PackageManager.requestChecksums` (API 31+) | 85 | 90 |
 | `android.integrity.native_lib_checksum` | SHA-256 of the loaded ABI's `libmobshieldcore.so` | 80 | 85 |
 | `android.integrity.check_unavailable` | A configured check timed out, failed, or could not read its input | 30 | 40 |
+| `android.integrity.module_unavailable` | Emitted by the core when a registered detection module's scan throws (for example its native library cannot be loaded); evidence names the module | 30 | 40 |
 
 `android.store.installer` is informational (`UNOFFICIAL_STORE`). `android.integrity.check_unavailable`
 scores LOW on its own; one signal is emitted per scan, and its `checks` evidence lists each
@@ -31,7 +32,9 @@ It also reads the signer certificates from the APK Signature Scheme v2/v3/v3.1 b
 `ApplicationInfo.sourceDir` and compares them to the same allowlist (`reason=apk_signer_mismatch`).
 Only the scheme the platform verifies at the device's API level is used, including signers' SDK
 ranges and the v3 key rotation lineage, so a rotated key matches when its original certificate is
-in `expectedSigners`. APKs signed with v1 only are checked through `PackageManager` alone.
+in `expectedSigners`. APKs signed with v1 only are checked through `PackageManager` alone. A signing
+block that is present but cannot be read the way the platform reads it is reported as
+`signature:apk_signer_unreadable` through `android.integrity.check_unavailable`.
 
 ### ApkPathCheck.kt
 

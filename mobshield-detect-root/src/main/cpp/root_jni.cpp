@@ -16,6 +16,8 @@
 
 #include <jni.h>
 
+#include "mobshield_jni_text.h"
+
 #include <cstring>
 
 #ifndef PROP_VALUE_MAX
@@ -27,10 +29,7 @@
 namespace {
 
 jstring to_jstring(JNIEnv* env, const char* value) {
-    if (value == nullptr) {
-        return env->NewStringUTF("");
-    }
-    return env->NewStringUTF(value);
+    return mobshield_new_ascii_string(env, value);
 }
 
 int run_check(int (*check_fn)(char*, int)) {

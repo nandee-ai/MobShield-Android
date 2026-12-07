@@ -9,6 +9,9 @@ val mobshieldVersion: String =
         ?: findProperty("mobshield.version") as String?
         ?: System.getenv("VERSION")?.removePrefix("v")
         ?: "0.0.0-SNAPSHOT"
+require(Regex("[0-9A-Za-z][0-9A-Za-z.+-]*").matches(mobshieldVersion)) {
+    "VERSION_NAME must be a plain version string, got \"$mobshieldVersion\""
+}
 val defaultGeneratedIncludeDir = layout.buildDirectory.dir("generated/mobshield/include").get().asFile
 
 tasks.register("generateMobShieldBuildInfo") {

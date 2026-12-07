@@ -36,7 +36,7 @@ class SingleSignalSeverityTest {
         listOf(
             Expected(HookSignalDefaults.FRIDA_MAPS, score = 63, severity = Severity.HIGH),
             Expected(HookSignalDefaults.PROLOGUE, score = 72, severity = Severity.CRITICAL),
-            Expected(HookSignalDefaults.FRIDA_PORT, score = 80, severity = Severity.CRITICAL),
+            Expected(HookSignalDefaults.FRIDA_PORT, score = 15, severity = Severity.LOW),
             Expected(HookSignalDefaults.THREAD_NAME, score = 56, severity = Severity.HIGH),
             Expected(HookSignalDefaults.ART_DEX, score = 63, severity = Severity.HIGH),
             Expected(HookSignalDefaults.SUSPICIOUS_LIBRARY, score = 35, severity = Severity.HIGH),

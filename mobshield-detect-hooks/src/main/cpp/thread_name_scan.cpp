@@ -24,8 +24,6 @@ namespace {
 
 bool matches_thread_name(const char* name) {
     static const char* kNames[] = {
-        "gmain",
-        "gdbus",
         "gum-js-loop",
         "pool-frida",
         "frida-agent",

@@ -96,7 +96,7 @@ MobShield is published to Maven Central under the `io.github.inforaam` group. Ad
 
 ```kotlin
 dependencies {
-    val mobshield = "1.0.10"
+    val mobshield = "1.1.0"
     implementation("io.github.inforaam:mobshield-core:$mobshield")
     // optional detectors:
     implementation("io.github.inforaam:mobshield-detect-root:$mobshield")
@@ -117,11 +117,11 @@ maven { url = uri("https://jitpack.io") }
 
 // build.gradle.kts
 dependencies {
-    implementation("com.github.Inforaam:MobShield-Android:1.0.10")
+    implementation("com.github.nandee-ai:MobShield-Android:1.1.0")
 }
 ```
 
-JitPack builds from git tags, so it offers the tagged releases (latest: 1.0.10). Releases up to 1.0.10 use `com.github.Inforaam:MobShield-Android`; later releases use `com.github.nandee-ai:MobShield-Android`. The umbrella artifact is a single AAR that bundles core and all five detect modules, and it cannot be trimmed to individual modules; use Maven Central for that.
+JitPack builds from git tags, so it offers the tagged releases (latest: 1.1.0). Releases from 1.1.0 use `com.github.nandee-ai:MobShield-Android`; releases up to 1.0.10 use `com.github.Inforaam:MobShield-Android`. The umbrella artifact is a single AAR that bundles core and all five detect modules, and it cannot be trimmed to individual modules; use Maven Central for that.
 
 ## Quick start
 
